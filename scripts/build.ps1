@@ -27,16 +27,23 @@ $configure = @(
 )
 cmake @configure
 $targets = @(
-    'slangi', 'slangvm-node', 'slang-rt', 'slang-glsl-module', 'slang-glslang',
+    'slangi', 'slangvm-node', 'slang-rt', 'slang-glsl-module',
     'slang-neural-module', 'slang-numerics-modules', 'slang-functional-module',
     'slang-workgraph-module', 'slang-portable-raytracing-module', 'slang-collections-module'
 )
 # Strip checkout prefixes from compiler-generated __FILE__ literals. Keep the
 # option scoped to this build and require the archive audit to check the result.
 $previousCL = $env:CL
+$previousPath = $env:PATH
 try {
     $env:CL = "$previousCL " + '"/d1trimfile:' + $sourceRoot + '/"'
+    # The core serialization test invokes spirv-opt from slang-bootstrap.
+    # Build its plugin first and expose this build to the generator tools.
+    cmake --build $build --config Release --target slang-glslang --parallel 4
+    $bin = (Resolve-Path -LiteralPath (Join-Path $build 'Release/bin')).Path
+    $env:PATH = "$bin;$previousPath"
     cmake --build $build --config Release --target @targets --parallel 4
 } finally {
+    $env:PATH = $previousPath
     $env:CL = $previousCL
 }
