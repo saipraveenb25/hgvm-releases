@@ -1,0 +1,84 @@
+name: Review HGVM for Windows x64
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_commit:
+        description: Full lowercase commit SHA on saipraveenb25/slang h-slang
+        type: string
+        required: true
+      tag:
+        description: Proposed version such as v1.0.0-rc.1
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    env:
+      SOURCE_SHA: ${{ inputs.source_commit }}
+      RELEASE_TAG: ${{ inputs.tag }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: '24.11.1'
+          package-manager-cache: false
+      - name: Validate the inputs and packaging tools
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node --input-type=module -e "import {checkId} from './scripts/runtime.mjs'; checkId(process.env.RELEASE_TAG, process.env.SOURCE_SHA)"
+          node --test test/runtime.test.mjs
+          npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+        with:
+          repository: saipraveenb25/slang
+          ref: ${{ inputs.source_commit }}
+          fetch-depth: 0
+          path: slang
+          persist-credentials: false
+      - name: Check the source before loading its dependencies
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ((git -C slang rev-parse HEAD) -cne $env:SOURCE_SHA) { throw 'Unexpected checkout' }
+          git -C slang merge-base --is-ancestor $env:SOURCE_SHA refs/remotes/origin/h-slang
+          git -C slang ls-files --error-unmatch javascript/slangvm/node/slangvm-node.cpp
+          git -C slang submodule update --init --recursive --jobs 4
+          if (git -C slang status --porcelain) { throw 'Source has local changes' }
+      - name: Build the interpreter and Node-API addon
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          vcpkg install vulkan-loader:x64-windows
+          $vulkan = Join-Path $env:VCPKG_INSTALLATION_ROOT 'installed/x64-windows'
+          ./scripts/build.ps1 -Source slang -VulkanRoot $vulkan
+      - name: Package, extract and check the runtime
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/package.mjs --source slang --bin build/Release/bin --tag $env:RELEASE_TAG --out dist
+          $runtime = Join-Path $env:RUNNER_TEMP 'hgvm-review'
+          Expand-Archive -LiteralPath 'dist/hgvm-windows-x64.zip' -DestinationPath $runtime
+          node scripts/smoke.mjs --in dist --runtime $runtime --tag $env:RELEASE_TAG --commit $env:SOURCE_SHA
+      - name: Recheck contents and disclosure rules before upload
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $runtime = Join-Path $env:RUNNER_TEMP 'hgvm-review'
+          node scripts/smoke.mjs --in dist --runtime $runtime --tag $env:RELEASE_TAG --commit $env:SOURCE_SHA --inspect-only
+      - name: Save unsigned files for review
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: hgvm-windows-x64-review
+          path: |
+            dist/hgvm-windows-x64.zip
+            dist/hgvm-windows-x64.unsigned.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

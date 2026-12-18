@@ -1,0 +1,15 @@
+/node_modules/
+/dist/
+/build/
+/slang/
+*.pem
+*.key
+*.zip
+*.unsigned.json
+*.local.json
+hgvm-windows-x64.json
+*.pfx
+*.node
+*.dll
+*.exe
+*.pdb

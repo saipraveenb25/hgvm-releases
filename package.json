@@ -1,0 +1,6 @@
+{
+  "name": "hgvm-releases",
+  "private": true,
+  "engines": { "node": ">=22.12" },
+  "devDependencies": { "node-api-headers": "1.9.0" }
+}
