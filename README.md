@@ -1,15 +1,24 @@
-# HGVM release packaging
+# HGVM development releases
 
-This project packages the Slang Host-Graph Virtual Machine for Windows x64.
-The compiler, interpreter and Node-API binding live on the
-[h-slang branch of Slang](https://github.com/saipraveenb25/slang/tree/h-slang).
-Report compiler and runtime issues there.
+This repository is a **temporary staging area for development releases** of
+Slang's Host-Graph Virtual Machine (HGVM). The plan is to ship HGVM as part
+of [Slang's standard releases](https://github.com/shader-slang/slang/releases).
 
-The manual review workflow builds an **unsigned candidate**. It has read-only
-repository permissions, accepts a full source commit and a proposed version,
-and keeps two review files for seven days. It has no signing key and creates
-no tags or releases. The selected public commit must already include the
-native Node-API binding and implement window frame version 1.
+HGVM development happens on the
+[`h-slang` branch of `shader-slang/slang`](https://github.com/shader-slang/slang/tree/h-slang).
+That repository contains the compiler, interpreter and Node-API binding.
+Please [report compiler and runtime issues there](https://github.com/shader-slang/slang/issues).
+
+## Release staging
+
+The [manual review workflow](.github/workflows/review.yml) builds an
+**unsigned Windows x64 candidate** from a full source commit and a proposed
+version. It keeps the ZIP and manifest for seven days. The workflow has
+read-only repository permissions and no signing key. It creates no tags or
+releases.
+
+The selected commit on `h-slang` must include the native Node-API binding
+and implement window frame version 1.
 
 ## Contents
 
@@ -35,7 +44,7 @@ on `h-slang`, and `$tag` to the proposed version, for example `v1.0.0-rc.1`.
 ```powershell
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
-git clone https://github.com/saipraveenb25/slang.git slang
+git clone https://github.com/shader-slang/slang.git slang
 git -C slang checkout --detach $commit
 git -C slang merge-base --is-ancestor $commit refs/remotes/origin/h-slang
 git -C slang submodule update --init --recursive
@@ -160,5 +169,4 @@ package command and `--fixture --public $disposablePublicKeyPath` to the
 smoke command. This permits an uncommitted build and a separate development
 core cache. Disclosure checks still apply. Use an isolated directory and a
 throwaway key pair. Keep fixtures local. The review workflow rejects fixture
-mode, and the offline signer
-rejects dirty builds.
+mode, and the offline signer rejects dirty builds.

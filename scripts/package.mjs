@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import {
-    binaries, buildInfo, checkId, describe, expectedPaths, hash, json, modules, name,
+    binaries, buildInfo, checkId, checkSourceOrigin, describe, expectedPaths, hash, json, modules, name,
     read, readNotices, provenance, signManifest, standardDir,
 } from './runtime.mjs';
 import { inspectEntries } from './inspect.mjs';
@@ -33,10 +33,7 @@ if (fixture) {
     if (localReview) {
         console.warn('LOCAL REVIEW ONLY. Never distribute these files.');
     } else {
-        // A local remote URL can contain credentials. Keep it out of assertion output.
-        const origin = git('remote', 'get-url', 'origin');
-        assert(/^https:\/\/github\.com\/saipraveenb25\/slang(?:\.git)?$/.test(origin),
-            'Use a fresh checkout of the public source repository');
+        checkSourceOrigin(git('remote', 'get-url', 'origin'));
         git('merge-base', '--is-ancestor', commit, 'refs/remotes/origin/h-slang');
     }
 }

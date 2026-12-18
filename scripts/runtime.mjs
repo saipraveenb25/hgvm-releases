@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { inspect } from './inspect.mjs';
 
 export const name = 'hgvm-windows-x64';
-export const repository = 'saipraveenb25/slang';
+export const repository = 'shader-slang/slang';
 export const binaries = cached => [
     'slangi.exe', 'slangvm.node', 'slangvm.node.json', 'slang-compiler.dll',
     ...(cached ? ['slang-core-module.bin'] : []), 'slang-glsl-module.dll', 'slang-glslang.dll',
@@ -57,6 +57,12 @@ export function json(path, data) {
 export function provenance(localReview) {
     return localReview ? { format: 'hgvm-local-review/1', repository: 'local' } :
         { format: 'hgvm-runtime/1', repository };
+}
+
+export function checkSourceOrigin(origin) {
+    const url = 'https://github.com/' + repository;
+    // A remote URL can contain credentials. Keep it out of assertion output.
+    assert(origin === url || origin === url + '.git', 'Use a fresh checkout of the public source repository');
 }
 
 export function checkId(tag, commit) {

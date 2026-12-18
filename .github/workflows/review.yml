@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       source_commit:
-        description: Full lowercase commit SHA on saipraveenb25/slang h-slang
+        description: Full lowercase commit SHA on the h-slang branch of shader-slang/slang
         type: string
         required: true
       tag:
@@ -41,7 +41,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
         with:
-          repository: saipraveenb25/slang
+          repository: shader-slang/slang
           ref: ${{ inputs.source_commit }}
           fetch-depth: 0
           path: slang

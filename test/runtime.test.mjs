@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import {
-    checkId, describe, expectedPaths, hash, json, name, provenance, signManifest, standardDir,
+    checkId, checkSourceOrigin, describe, expectedPaths, hash, json, name, provenance, signManifest, standardDir,
 } from '../scripts/runtime.mjs';
 import { inspect, inspectEntries } from '../scripts/inspect.mjs';
 import { review } from '../scripts/review.mjs';
@@ -13,6 +13,15 @@ import { zip } from '../scripts/zip.mjs';
 
 const tag = 'v1.0.0-rc.1';
 const commit = 'a'.repeat(40);
+
+test('release manifests and source checkouts use the upstream Slang repository', () => {
+    assert.equal(provenance(false).repository, 'shader-slang/slang');
+    assert.equal(provenance(true).repository, 'local');
+    checkSourceOrigin('https://github.com/shader-slang/slang');
+    checkSourceOrigin('https://github.com/shader-slang/slang.git');
+    assert.throws(() => checkSourceOrigin('https://github.com/other/slang.git'), /public source repository/);
+    assert.throws(() => checkSourceOrigin('https://github.com/shader-slang/slang-extra'), /public source repository/);
+});
 
 test('only valid release ids and a full source pin are accepted', () => {
     checkId(tag, commit);
